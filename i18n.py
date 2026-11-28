@@ -31,8 +31,11 @@ _STRINGS: Final[dict[str, tuple[str, str]]] = {
     "btn_suggestions": ("建议", "Tips"),
     "btn_history": ("历史记录", "History"),
     "btn_reset": ("重置", "Reset"),
-    "btn_pin": ("置顶", "Top"),
     "pin_tooltip": ("让窗口保持在前台", "Keep the window in front"),
+    "minimize_tooltip": ("最小化", "Minimize"),
+    "maximize_tooltip": ("最大化", "Maximize"),
+    "restore_tooltip": ("还原", "Restore"),
+    "close_tooltip": ("关闭", "Close"),
     # verdicts
     "hope": ("有希望", "On track"),
     "doomed": ("没戏了", "No chance"),

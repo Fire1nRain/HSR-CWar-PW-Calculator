@@ -7,7 +7,8 @@ A small PyQt6 tool for planning event progress: it records the wishpower gained 
 ## Features
 
 - **Chinese / English switch**: the `EN` / `中` button in the top-right corner re-renders every label, verdict and tip immediately; the choice is remembered across restarts in `settings.ini` next to the app (the project root when running from source), so nothing is written to the registry and the folder stays portable
-- **Status row**: current stage, bond count, next wishpower goal, Feiying (绯英) bonus level, plus `Top` (always on top, highlighted while active), `Reset` and the language switch on the right
+- **Title bar**: custom caption with pin (always on top, highlighted while active), minimise, maximise/restore and close; drag it to move the window, double-click to maximise
+- **Status row**: current stage, bond count, next wishpower goal and Feiying (绯英) bonus level, plus `Reset` and the language switch on the right
 - **Wishpower value**: shown in a large editable box; the right side always shows what a clear and a perfect clear are worth
 - **Stage actions**: `Clear` / `Perfect` award wishpower and advance the stage; `Back` undoes the last entry from the history (refunds its wishpower and drops the record). Both clear buttons are disabled on the last stage; `Reset` returns everything to the initial state (wish, stage, bond count, Feiying level and history)
 - **Verdict**:
