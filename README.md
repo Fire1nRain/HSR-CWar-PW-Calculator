@@ -38,6 +38,14 @@ pip install -r requirements.txt
 python main.py
 ```
 
+## 测试
+
+`logic.py` 不依赖 Qt，测试不需要图形环境：
+
+```bash
+python -m unittest
+```
+
 ## 项目结构
 
 ```
@@ -47,3 +55,7 @@ logic.py   纯逻辑与数据（规则常量、GameState、判定计算），不
 ```
 
 `logic.GameState` 采用订阅通知：任何一次按键或输入修改状态后，会回调 `subscribe()` 注册的函数，界面据此重绘，保证所有显示内容同步更新。
+
+## License
+
+[MIT](LICENSE)
