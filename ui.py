@@ -4,9 +4,8 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import QPointF, QRectF, QSettings, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QIcon, QIntValidator, QPainter, QPen, QPixmap, QPolygonF
+from PyQt6.QtGui import QColor, QFont, QIcon, QIntValidator, QPainter, QPixmap, QPolygonF
 from PyQt6.QtWidgets import (
-    QApplication,
     QFrame,
     QGroupBox,
     QHBoxLayout,
@@ -15,7 +14,6 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QMainWindow,
     QPushButton,
-    QSizeGrip,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -36,71 +34,21 @@ def _settings_path() -> Path:
     return base / SETTINGS_FILE
 
 
-TITLE_BAR_HEIGHT = 30
-GLYPH_COLOUR = "#3c3c3c"
-
-
-def _glyph(kind: str, colour: str = GLYPH_COLOUR) -> QIcon:
-    """Paint a window-control glyph so we do not depend on font coverage."""
+def _pin_icon() -> QIcon:
+    """Thumbtack glyph drawn by hand so the button needs no font support."""
     pixmap = QPixmap(64, 64)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-    if kind == "pin":
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(colour))
-        painter.translate(32, 32)
-        painter.rotate(45)
-        painter.drawEllipse(QRectF(-13, -26, 26, 12))
-        painter.drawRoundedRect(QRectF(-6, -14, 12, 16), 2, 2)
-        painter.drawPolygon(QPolygonF([QPointF(-5, 2), QPointF(5, 2), QPointF(0, 24)]))
-    else:
-        pen = QPen(QColor(colour))
-        pen.setWidthF(4.0)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        if kind == "minimize":
-            painter.drawLine(16, 32, 48, 32)
-        elif kind == "maximize":
-            painter.drawRect(16, 16, 32, 32)
-        elif kind == "restore":
-            painter.drawRect(24, 14, 26, 26)
-            painter.drawRect(14, 24, 26, 26)
-        elif kind == "close":
-            painter.drawLine(18, 18, 46, 46)
-            painter.drawLine(46, 18, 18, 46)
-
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor("#3c3c3c"))
+    painter.translate(32, 32)
+    painter.rotate(45)
+    painter.drawEllipse(QRectF(-13, -26, 26, 12))
+    painter.drawRoundedRect(QRectF(-6, -14, 12, 16), 2, 2)
+    painter.drawPolygon(QPolygonF([QPointF(-5, 2), QPointF(5, 2), QPointF(0, 24)]))
     painter.end()
     return QIcon(pixmap)
-
-
-class TitleBar(QWidget):
-    """Caption bar for the frameless window: title on the left, controls right."""
-
-    def __init__(self, window: "MainWindow") -> None:
-        super().__init__(window)
-        self._window = window
-        self.setObjectName("titleBar")
-        self.setFixedHeight(TITLE_BAR_HEIGHT)
-        self.setStyleSheet("#titleBar { background-color: #c6c6c6; border-bottom: 1px solid #adadad; }")
-
-    def mousePressEvent(self, event) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            handle = self._window.windowHandle()
-            if handle is not None:
-                handle.startSystemMove()
-                event.accept()
-                return
-        super().mousePressEvent(event)
-
-    def mouseDoubleClickEvent(self, event) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            self._window.toggle_maximized()
-            event.accept()
-            return
-        super().mouseDoubleClickEvent(event)
 
 
 class MainWindow(QMainWindow):
@@ -112,15 +60,12 @@ class MainWindow(QMainWindow):
         self._restore_language()
 
         self.setWindowTitle(i18n.tr("window_title"))
-        self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
-        self.resize(640, 360)
+        self.resize(620, 320)
         self._apply_button_style()
 
         self._build_verdict_labels()
 
         root = QVBoxLayout()
-        root.setContentsMargins(0, 0, 0, 0)
-        root.addWidget(self._build_title_bar())
         root.addWidget(self._build_status_bar())
         root.addSpacing(20)
         root.addLayout(self._build_wish_row())
@@ -136,14 +81,9 @@ class MainWindow(QMainWindow):
         self.history_panel = self._build_history_panel()
 
         container = QWidget(self)
-        container.setObjectName("root")
-        container.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        container.setStyleSheet("#root { border: 1px solid #adadad; }")
         container.setLayout(root)
         self.setCentralWidget(container)
 
-        self.size_grip = QSizeGrip(self)
-        self.size_grip.setFixedSize(16, 16)
 
         self._apply_language()
         self.state.subscribe(self.refresh)
@@ -173,25 +113,6 @@ class MainWindow(QMainWindow):
                 background-color: #cfe3f5;
                 border-color: #3c7fb1;
             }
-            #titleBar QPushButton {
-                border: none;
-                border-radius: 0px;
-                padding: 0px;
-                background-color: transparent;
-            }
-            #titleBar QPushButton:hover {
-                background-color: #dadada;
-            }
-            #titleBar QPushButton:checked {
-                background-color: #b9d4ec;
-            }
-            #titleBar QPushButton:pressed {
-                background-color: #c0c0c0;
-                padding: 0px;
-            }
-            #titleBar QPushButton#closeButton:hover {
-                background-color: #e81123;
-            }
             QPushButton:disabled {
                 color: #9a9a9a;
                 border-color: #c8c8c8;
@@ -208,54 +129,6 @@ class MainWindow(QMainWindow):
             font.setPixelSize(font.pixelSize() + extra_points)
         font.setBold(True)
         return font
-
-    def _build_title_bar(self) -> QWidget:
-        bar = TitleBar(self)
-
-        self.title_icon = QLabel()
-        app_icon = QApplication.instance().windowIcon() if QApplication.instance() else QIcon()
-        if not app_icon.isNull():
-            self.title_icon.setPixmap(app_icon.pixmap(16, 16))
-
-        self.title_label = QLabel()
-        self.title_label.setStyleSheet("color: #333333;")
-
-        self.pin_button = QPushButton()
-        self.pin_button.setFixedSize(30, TITLE_BAR_HEIGHT)
-        self.pin_button.setIconSize(QSize(16, 16))
-        self.pin_button.setIcon(_glyph("pin"))
-        self.pin_button.setCheckable(True)
-        self.pin_button.toggled.connect(self._toggle_pin)
-
-        self.minimize_button = QPushButton()
-        self.minimize_button.setFixedSize(30, TITLE_BAR_HEIGHT)
-        self.minimize_button.setIconSize(QSize(16, 16))
-        self.minimize_button.setIcon(_glyph("minimize"))
-        self.minimize_button.clicked.connect(lambda: self.showMinimized())
-
-        self.maximize_button = QPushButton()
-        self.maximize_button.setFixedSize(30, TITLE_BAR_HEIGHT)
-        self.maximize_button.setIconSize(QSize(16, 16))
-        self.maximize_button.clicked.connect(self.toggle_maximized)
-
-        self.close_button = QPushButton()
-        self.close_button.setObjectName("closeButton")
-        self.close_button.setFixedSize(30, TITLE_BAR_HEIGHT)
-        self.close_button.setIconSize(QSize(16, 16))
-        self.close_button.setIcon(_glyph("close"))
-        self.close_button.clicked.connect(lambda: self.close())
-
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(8, 0, 0, 0)
-        layout.setSpacing(4)
-        layout.addWidget(self.title_icon)
-        layout.addWidget(self.title_label)
-        layout.addStretch(1)
-        for button in (self.pin_button, self.minimize_button, self.maximize_button, self.close_button):
-            layout.addWidget(button)
-
-        self._update_maximize_icon()
-        return bar
 
     def _build_status_bar(self) -> QFrame:
         bar = QFrame()
@@ -363,10 +236,18 @@ class MainWindow(QMainWindow):
             lambda: self._set_panel_visible(self.history_panel, not self.history_panel.isVisible())
         )
 
+        self.pin_button = QPushButton()
+        self.pin_button.setFixedSize(30, 22)
+        self.pin_button.setIcon(_pin_icon())
+        self.pin_button.setIconSize(QSize(14, 14))
+        self.pin_button.setCheckable(True)
+        self.pin_button.toggled.connect(self._toggle_pin)
+
         row = QHBoxLayout()
         row.addWidget(self.suggestion_button)
         row.addStretch(1)
         row.addWidget(self.history_button)
+        row.addWidget(self.pin_button)
         return row
 
     def _build_suggestion_panel(self) -> QFrame:
@@ -456,20 +337,6 @@ class MainWindow(QMainWindow):
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, pinned)
         self.show()
 
-    def toggle_maximized(self) -> None:
-        if self.isMaximized():
-            self.showNormal()
-        else:
-            self.showMaximized()
-        self._update_maximize_icon()
-
-    def _update_maximize_icon(self) -> None:
-        maximized = self.isMaximized()
-        self.maximize_button.setIcon(_glyph("restore" if maximized else "maximize"))
-        self.maximize_button.setToolTip(
-            i18n.tr("restore_tooltip") if maximized else i18n.tr("maximize_tooltip")
-        )
-
     def _restore_language(self) -> None:
         saved = str(self._settings.value(LANGUAGE_KEY, i18n.get_language()))
         i18n.set_language(saved if saved in i18n.LANGUAGES else "zh")
@@ -494,11 +361,7 @@ class MainWindow(QMainWindow):
         self.suggestion_button.setText(i18n.tr("btn_suggestions"))
         self.history_button.setText(i18n.tr("btn_history"))
         self.reset_button.setText(i18n.tr("btn_reset"))
-        self.title_label.setText(i18n.tr("window_title"))
         self.pin_button.setToolTip(i18n.tr("pin_tooltip"))
-        self.minimize_button.setToolTip(i18n.tr("minimize_tooltip"))
-        self.close_button.setToolTip(i18n.tr("close_tooltip"))
-        self._update_maximize_icon()
 
         self.suggestion_title.setText(i18n.tr("panel_suggestions"))
         self.history_title.setText(i18n.tr("panel_history"))
@@ -553,12 +416,6 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._relocate_panels()
-        grip = getattr(self, "size_grip", None)
-        if grip is not None:
-            grip.setVisible(not self.isMaximized())
-            grip.setGeometry(self.width() - 16, self.height() - 16, 16, 16)
-        if getattr(self, "maximize_button", None) is not None:
-            self._update_maximize_icon()
 
     def closeEvent(self, event) -> None:
         # The panels are separate windows and would otherwise outlive this one.
