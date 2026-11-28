@@ -1,6 +1,6 @@
 """PyQt6 widgets. All Qt imports live in this module."""
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QFont, QIntValidator
 from PyQt6.QtWidgets import (
     QFrame,
@@ -21,12 +21,18 @@ import logic
 
 PANEL_WIDTH = 240
 
+SETTINGS_ORG = "HsrCwPwCalculator"
+SETTINGS_APP = "HsrCwPwCalculator"
+LANGUAGE_KEY = "language"
+
 
 class MainWindow(QMainWindow):
     def __init__(self, state: logic.GameState) -> None:
         super().__init__()
         self.state = state
         self._syncing = False
+        self._settings = QSettings(SETTINGS_ORG, SETTINGS_APP)
+        self._restore_language()
 
         self.setWindowTitle(i18n.tr("window_title"))
         self.resize(620, 300)
@@ -236,8 +242,13 @@ class MainWindow(QMainWindow):
 
     # -- language -------------------------------------------------------------
 
+    def _restore_language(self) -> None:
+        saved = str(self._settings.value(LANGUAGE_KEY, i18n.get_language()))
+        i18n.set_language(saved if saved in i18n.LANGUAGES else "zh")
+
     def _toggle_language(self) -> None:
         i18n.toggle_language()
+        self._settings.setValue(LANGUAGE_KEY, i18n.get_language())
         self._apply_language()
 
     def _apply_language(self) -> None:
