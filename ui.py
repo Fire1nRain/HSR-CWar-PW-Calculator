@@ -49,19 +49,14 @@ class MainWindow(QMainWindow):
 
         root = QVBoxLayout()
         root.addWidget(self._build_status_bar())
-        root.addStretch(14)
-        root.addLayout(self._build_wish_row())
-        root.addSpacing(18)
-        root.addLayout(self._build_button_row())
-        root.addSpacing(4)
-        root.addLayout(self._build_panel_button_row())
-        root.addSpacing(6)
-        root.addWidget(self.hope_label, alignment=Qt.AlignmentFlag.AlignHCenter)
-        root.addSpacing(2)
-        root.addWidget(self.deadline_label, alignment=Qt.AlignmentFlag.AlignHCenter)
-        root.addSpacing(2)
-        root.addWidget(self.feiying_info_label, alignment=Qt.AlignmentFlag.AlignHCenter)
         root.addSpacing(8)
+        root.addLayout(self._build_button_row())
+        root.addSpacing(10)
+        root.addLayout(self._build_wish_row())
+        root.addSpacing(10)
+        root.addWidget(self.verdict_bar)
+        root.addSpacing(6)
+        root.addLayout(self._build_panel_button_row())
         root.addStretch(1)
 
         self.suggestion_panel = self._build_suggestion_panel()
@@ -261,7 +256,22 @@ class MainWindow(QMainWindow):
 
         self.feiying_info_label = QLabel()
         self.feiying_info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.feiying_info_label.setStyleSheet("color: #555555;")
+
+        inner = QVBoxLayout()
+        inner.setSpacing(2)
+        inner.setContentsMargins(8, 5, 8, 5)
+        inner.addWidget(self.hope_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+        inner.addWidget(self.deadline_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+        inner.addWidget(self.feiying_info_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+
+        self.verdict_bar = QFrame()
+        self.verdict_bar.setObjectName("verdictBar")
+        self.verdict_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.verdict_bar.setStyleSheet(
+            "#verdictBar { background-color: #e2e2e2; border-radius: 4px; }"
+            "#verdictBar QLabel { color: #555555; }"
+        )
+        self.verdict_bar.setLayout(inner)
 
     # -- language -------------------------------------------------------------
 
@@ -360,6 +370,16 @@ class MainWindow(QMainWindow):
             return
         self.state.set_wish(int(text))
 
+    def _style_reset_button(self, hopeful: bool) -> None:
+        """Dark red normally; bright red once the target is out of reach."""
+        colour = "#a03030" if hopeful else "#e53935"
+        self.reset_button.setStyleSheet(
+            "QPushButton {"
+            f" background-color: {colour}; color: white;"
+            " border: none; border-radius: 4px; padding: 1px 6px;"
+            "}"
+        )
+
     def _deadline_text(self, deadline: logic.BondDeadline) -> str:
         if deadline.status == "impossible":
             return i18n.tr("deadline_impossible")
@@ -408,6 +428,7 @@ class MainWindow(QMainWindow):
         else:
             self.hope_label.setText(i18n.tr("doomed"))
             self.hope_label.setStyleSheet("color: #c62828;")
+        self._style_reset_button(state.goal_reachable)
 
         self.deadline_label.setText(self._deadline_text(state.bond_deadline(logic.MAX_FEIYING_LEVEL)))
 
