@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+import i18n
 import logic
 
 PANEL_WIDTH = 240
@@ -27,7 +28,7 @@ class MainWindow(QMainWindow):
         self.state = state
         self._syncing = False
 
-        self.setWindowTitle("HsrCwPwCalculator")
+        self.setWindowTitle(i18n.tr("window_title"))
         self.resize(620, 300)
 
         self._build_verdict_labels()
@@ -36,7 +37,7 @@ class MainWindow(QMainWindow):
         root.addLayout(self._build_status_row())
         root.addStretch(14)
         root.addLayout(self._build_wish_row())
-        root.addSpacing(22)
+        root.addSpacing(18)
         root.addLayout(self._build_button_row())
         root.addSpacing(4)
         root.addLayout(self._build_panel_button_row())
@@ -56,8 +57,8 @@ class MainWindow(QMainWindow):
         container.setLayout(root)
         self.setCentralWidget(container)
 
+        self._apply_language()
         self.state.subscribe(self.refresh)
-        self.refresh()
 
     # -- construction ---------------------------------------------------------
 
@@ -80,6 +81,11 @@ class MainWindow(QMainWindow):
             label.setFrameShape(QLabel.Shape.NoFrame)
             row.addWidget(label)
             row.addStretch(1)
+
+        self.language_button = QPushButton()
+        self.language_button.setFixedSize(34, 22)
+        self.language_button.clicked.connect(self._toggle_language)
+        row.addWidget(self.language_button)
         return row
 
     def _build_wish_row(self) -> QHBoxLayout:
@@ -107,20 +113,20 @@ class MainWindow(QMainWindow):
         return row
 
     def _build_button_row(self) -> QHBoxLayout:
-        stage_box = QGroupBox("关卡")
-        stage_layout = QHBoxLayout(stage_box)
-        back_button = QPushButton("上一关")
-        self.clear_button = QPushButton("通关")
-        self.perfect_button = QPushButton("完美通关")
-        back_button.clicked.connect(lambda: self.state.back_stage())
+        self.stage_box = QGroupBox()
+        stage_layout = QHBoxLayout(self.stage_box)
+        self.back_button = QPushButton()
+        self.clear_button = QPushButton()
+        self.perfect_button = QPushButton()
+        self.back_button.clicked.connect(lambda: self.state.back_stage())
         self.clear_button.clicked.connect(lambda: self.state.advance_stage(perfect=False))
         self.perfect_button.clicked.connect(lambda: self.state.advance_stage(perfect=True))
-        stage_layout.addWidget(back_button)
+        stage_layout.addWidget(self.back_button)
         stage_layout.addWidget(self.clear_button)
         stage_layout.addWidget(self.perfect_button)
 
-        bond_box = QGroupBox("羁绊人数")
-        bond_layout = QHBoxLayout(bond_box)
+        self.bond_box = QGroupBox()
+        bond_layout = QHBoxLayout(self.bond_box)
         bond_minus = QPushButton("−")
         bond_plus = QPushButton("+")
         bond_minus.clicked.connect(lambda: self.state.change_bond_count(-1))
@@ -128,8 +134,8 @@ class MainWindow(QMainWindow):
         bond_layout.addWidget(bond_minus)
         bond_layout.addWidget(bond_plus)
 
-        feiying_box = QGroupBox("绯英加成")
-        feiying_layout = QHBoxLayout(feiying_box)
+        self.feiying_box = QGroupBox()
+        feiying_layout = QHBoxLayout(self.feiying_box)
         feiying_minus = QPushButton("−")
         feiying_plus = QPushButton("+")
         feiying_minus.clicked.connect(lambda: self.state.change_feiying_level(-1))
@@ -138,19 +144,19 @@ class MainWindow(QMainWindow):
         feiying_layout.addWidget(feiying_plus)
 
         row = QHBoxLayout()
-        row.addWidget(stage_box)
-        row.addWidget(bond_box)
-        row.addWidget(feiying_box)
+        row.addWidget(self.stage_box)
+        row.addWidget(self.bond_box)
+        row.addWidget(self.feiying_box)
         return row
 
     def _build_panel_button_row(self) -> QHBoxLayout:
-        self.suggestion_button = QPushButton("建议")
+        self.suggestion_button = QPushButton()
         self.suggestion_button.setFixedHeight(22)
         self.suggestion_button.clicked.connect(
             lambda: self._set_panel_visible(self.suggestion_panel, not self.suggestion_panel.isVisible())
         )
 
-        self.history_button = QPushButton("历史记录")
+        self.history_button = QPushButton()
         self.history_button.setFixedHeight(22)
         self.history_button.clicked.connect(
             lambda: self._set_panel_visible(self.history_panel, not self.history_panel.isVisible())
@@ -170,14 +176,14 @@ class MainWindow(QMainWindow):
         panel.setFrameShape(QFrame.Shape.StyledPanel)
         panel.setFixedWidth(PANEL_WIDTH)
 
-        title = QLabel("建议")
-        title.setFont(self._scaled_font(2))
+        self.suggestion_title = QLabel()
+        self.suggestion_title.setFont(self._scaled_font(2))
         close_button = QPushButton("×")
         close_button.setFixedSize(22, 22)
         close_button.clicked.connect(lambda: self._set_panel_visible(panel, False))
 
         header = QHBoxLayout()
-        header.addWidget(title)
+        header.addWidget(self.suggestion_title)
         header.addStretch(1)
         header.addWidget(close_button)
 
@@ -185,7 +191,6 @@ class MainWindow(QMainWindow):
         self.suggestion_view.setFrameShape(QFrame.Shape.NoFrame)
         self.suggestion_view.setOpenLinks(False)
         self.suggestion_view.document().setDocumentMargin(5)
-        self.suggestion_view.setPlainText("\n\n".join(f"· {tip}" for tip in logic.SUGGESTIONS))
 
         layout = QVBoxLayout(panel)
         layout.addLayout(header)
@@ -199,14 +204,14 @@ class MainWindow(QMainWindow):
         panel.setFrameShape(QFrame.Shape.StyledPanel)
         panel.setFixedWidth(PANEL_WIDTH)
 
-        title = QLabel("历史记录")
-        title.setFont(self._scaled_font(2))
+        self.history_title = QLabel()
+        self.history_title.setFont(self._scaled_font(2))
         close_button = QPushButton("×")
         close_button.setFixedSize(22, 22)
         close_button.clicked.connect(lambda: self._set_panel_visible(panel, False))
 
         header = QHBoxLayout()
-        header.addWidget(title)
+        header.addWidget(self.history_title)
         header.addStretch(1)
         header.addWidget(close_button)
 
@@ -228,6 +233,35 @@ class MainWindow(QMainWindow):
         self.feiying_info_label = QLabel()
         self.feiying_info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.feiying_info_label.setStyleSheet("color: #555555;")
+
+    # -- language -------------------------------------------------------------
+
+    def _toggle_language(self) -> None:
+        i18n.toggle_language()
+        self._apply_language()
+
+    def _apply_language(self) -> None:
+        """Refresh every visible string after a language switch."""
+        self.setWindowTitle(i18n.tr("window_title"))
+        self.language_button.setText(i18n.tr("language_button"))
+
+        self.stage_box.setTitle(i18n.tr("group_stage"))
+        self.bond_box.setTitle(i18n.tr("group_bond"))
+        self.feiying_box.setTitle(i18n.tr("group_feiying"))
+
+        self.back_button.setText(i18n.tr("btn_back"))
+        self.clear_button.setText(i18n.tr("btn_clear"))
+        self.perfect_button.setText(i18n.tr("btn_perfect"))
+        self.suggestion_button.setText(i18n.tr("btn_suggestions"))
+        self.history_button.setText(i18n.tr("btn_history"))
+
+        self.suggestion_title.setText(i18n.tr("panel_suggestions"))
+        self.history_title.setText(i18n.tr("panel_history"))
+
+        tips = i18n.suggestions(logic.SUGGESTIONS)
+        self.suggestion_view.setPlainText("\n\n".join(f"· {tip}" for tip in tips))
+
+        self.refresh()
 
     # -- side panels ----------------------------------------------------------
 
@@ -293,10 +327,10 @@ class MainWindow(QMainWindow):
 
     def _deadline_text(self, deadline: logic.BondDeadline) -> str:
         if deadline.status == "impossible":
-            return "即使满羁绊也达不成"
+            return i18n.tr("deadline_impossible")
         if deadline.status == "not_required":
-            return "无需满羁绊"
-        return f"最迟 {deadline.stage} 满羁绊"
+            return i18n.tr("deadline_not_required")
+        return i18n.tr("deadline_required", stage=deadline.stage)
 
     def refresh(self) -> None:
         state = self.state
@@ -308,47 +342,59 @@ class MainWindow(QMainWindow):
         finally:
             self._syncing = False
 
-        self.stage_label.setText(f"关卡：{state.stage}")
-        self.bond_label.setText(f"羁绊人数：{state.bond_count}")
+        self.stage_label.setText(i18n.tr("stage", stage=state.stage))
+        self.bond_label.setText(i18n.tr("bond", count=state.bond_count))
 
         goal = state.next_small_goal
-        self.goal_label.setText(f"下一小目标：{goal}" if goal is not None else "下一小目标：已完成")
+        self.goal_label.setText(
+            i18n.tr("goal", goal=goal) if goal is not None else i18n.tr("goal_done")
+        )
 
         bonus = state.feiying_bonus
         if bonus:
-            self.feiying_label.setText(f"绯英加成：Lv.{state.feiying_level}（+{bonus}）")
+            self.feiying_label.setText(
+                i18n.tr("feiying_with_bonus", level=state.feiying_level, bonus=bonus)
+            )
         else:
-            self.feiying_label.setText(f"绯英加成：Lv.{state.feiying_level}")
+            self.feiying_label.setText(i18n.tr("feiying", level=state.feiying_level))
 
-        self.clear_gain_label.setText(f"通关 +{state.wish_per_clear}")
-        self.perfect_gain_label.setText(f"完美通关 +{state.wish_per_perfect_clear}")
+        self.clear_gain_label.setText(i18n.tr("clear_gain", value=state.wish_per_clear))
+        self.perfect_gain_label.setText(
+            i18n.tr("perfect_gain", value=state.wish_per_perfect_clear)
+        )
 
         clearable = not state.at_last_stage
         self.clear_button.setEnabled(clearable)
         self.perfect_button.setEnabled(clearable)
 
         if state.goal_reachable:
-            self.hope_label.setText("有希望")
+            self.hope_label.setText(i18n.tr("hope"))
             self.hope_label.setStyleSheet("color: #2e7d32;")
         else:
-            self.hope_label.setText("没戏了")
+            self.hope_label.setText(i18n.tr("doomed"))
             self.hope_label.setStyleSheet("color: #c62828;")
 
-        deadline = state.bond_deadline(logic.MAX_FEIYING_LEVEL)
-        self.deadline_label.setText(self._deadline_text(deadline))
+        self.deadline_label.setText(self._deadline_text(state.bond_deadline(logic.MAX_FEIYING_LEVEL)))
 
         level = state.feiying_level
-        verdict = "可达成" if state.can_reach_with_feiying(level) else "不可达成"
+        verdict = i18n.tr("reachable" if state.can_reach_with_feiying(level) else "unreachable")
         lowest = state.min_feiying_level()
-        lowest_text = f"最低需 Lv.{lowest}" if lowest is not None else "满级也不够"
-        own_deadline = self._deadline_text(state.bond_deadline(level))
+        lowest_text = (
+            i18n.tr("lowest_level", level=lowest) if lowest is not None else i18n.tr("lowest_none")
+        )
         self.feiying_info_label.setText(
-            f"当前绯英 Lv.{level}：{verdict}，{own_deadline}　｜　{lowest_text}"
+            i18n.tr(
+                "feiying_info",
+                level=level,
+                verdict=verdict,
+                deadline=self._deadline_text(state.bond_deadline(level)),
+                lowest=lowest_text,
+            )
         )
 
         self.history_list.clear()
         if not state.history:
-            self.history_list.addItem("暂无记录")
+            self.history_list.addItem(i18n.tr("history_empty"))
         else:
             for record in reversed(state.history):
                 self.history_list.addItem(f"{record.stage}    +{record.wish_gained}")

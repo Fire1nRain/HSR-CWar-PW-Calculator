@@ -1,9 +1,12 @@
 # HSR货币战争 幻月游戏 · 愿力计算器
 
+中文 ｜ [English](README.en.md)
+
 一个用 PyQt6 写的小工具，用来规划活动进度：记录每关通关获得的愿力，并实时判断剩下的关卡是否还够达成 900 愿力目标。
 
 ## 功能
 
+- **中英文切换**：右上角 `EN` / `中` 按钮即时切换界面语言，按钮、判定文案、建议列表都会跟着变
 - **状态栏**：当前关卡、羁绊人数、下一个愿力小目标、绯英加成等级
 - **愿力值**：大号输入框显示，可直接手动修改；右侧同步显示「通关」「完美通关」的单次收益
 - **关卡操作**：`通关` / `完美通关` 计分并进入下一关，`上一关` 按历史记录撤销（扣回愿力并删除记录）；到达最后一关后通关按钮自动禁用
@@ -28,9 +31,9 @@
 
 计分方式：`通关 = 羁绊分数 + 绯英加成`，`完美通关 = 羁绊分数 × 2 + 绯英加成`（绯英加成为固定值，不参与翻倍）。
 
-## 运行
+## 从源码运行
 
-需要 Python 3.10+（使用了 `int | None` 这类类型语法）和 PyQt6。
+需要 Python 3.10+（用到了 `int | None` 这类类型语法）和 PyQt6。
 
 ```bash
 python -m venv .venv
@@ -47,25 +50,47 @@ python main.py
 python -m unittest
 ```
 
-## 打包成 exe
+覆盖计分规则、历史撤销、判定与最低绯英等级，以及 i18n 的键完整性和语言切换。
 
-用 PyInstaller（`pip install pyinstaller`）：
+## 从源码构建 exe
+
+在 Windows 上，从干净仓库到可分发 exe 的完整步骤：
 
 ```bash
+# 1. 虚拟环境 + 运行依赖
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+
+# 2. 确认源码能跑
+python main.py
+
+# 3. 安装打包工具并打包
+pip install pyinstaller
 python -m PyInstaller --noconfirm --clean HsrCwPwCalculator.spec
 ```
 
-产物是单文件 `dist/HsrCwPwCalculator.exe`（约 35 MB，不带控制台窗口），发布时只需拷这一个文件。exe 图标取自 `Icon.ico`，运行时的窗口图标取自打包进包内的 `Icon.png`（`main.py` 通过 `sys._MEIPASS` 定位）。单文件版启动时会先解包到临时目录，首次显示窗口约 1 秒；想更快可以把 spec 改成目录版（EXE + COLLECT 结构）。`build/` 和 `dist/` 已在 `.gitignore` 中忽略。
+产物是单文件 `dist/HsrCwPwCalculator.exe`（约 35 MB，不带控制台窗口），发布时只需拷这一个文件。
+
+几点说明：
+
+- exe 图标取自 `Icon.ico`，运行时的窗口图标取自打包进包内的 `Icon.png`（`main.py` 通过 `sys._MEIPASS` 定位）
+- 单文件版启动时会先解包到临时目录，首次显示窗口约 1 秒；想要秒开可以把 spec 改成目录版（`EXE` + `COLLECT` 结构）
+- `build/` 和 `dist/` 已在 `.gitignore` 中忽略，不会误提交
+- 在 macOS / Linux 上 spec 的 `icon=` 参数会被忽略，产物是没有扩展名的可执行文件
 
 ## 项目结构
 
 ```
-main.py        入口：创建 QApplication 与主窗口，加载应用图标
-ui.py          PyQt6 界面，全部 Qt 依赖都在这里
-logic.py       纯逻辑与数据（规则常量、GameState、判定计算），不依赖 Qt，可单独测试
-Icon.png       应用图标（运行时）
-Icon.ico       应用图标（exe 用，由 PNG 生成）
-HsrCwPwCalculator.spec  PyInstaller 打包配置（单文件版）
+main.py                入口：创建 QApplication 与主窗口，加载应用图标
+ui.py                  PyQt6 界面，全部 Qt 依赖都在这里
+logic.py               纯逻辑与数据（规则常量、GameState、判定计算），不依赖 Qt
+i18n.py                中英文文案与语言切换
+test_logic.py          逻辑测试
+test_i18n.py           文案测试
+Icon.png               应用图标（运行时）
+Icon.ico               应用图标（exe 用，由 PNG 生成）
+HsrCwPwCalculator.spec PyInstaller 打包配置（单文件版）
 ```
 
 `logic.GameState` 采用订阅通知：任何一次按键或输入修改状态后，会回调 `subscribe()` 注册的函数，界面据此重绘，保证所有显示内容同步更新。
