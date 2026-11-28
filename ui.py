@@ -96,9 +96,16 @@ class MainWindow(QMainWindow):
             row.addWidget(label)
             row.addStretch(1)
 
+        self.reset_button = QPushButton()
+        self.reset_button.setFixedHeight(22)
+        self.reset_button.setMinimumWidth(56)
+        self.reset_button.clicked.connect(lambda: self.state.reset())
+
         self.language_button = QPushButton()
         self.language_button.setFixedSize(34, 22)
         self.language_button.clicked.connect(self._toggle_language)
+
+        row.addWidget(self.reset_button)
         row.addWidget(self.language_button)
         return row
 
@@ -157,16 +164,10 @@ class MainWindow(QMainWindow):
         feiying_layout.addWidget(feiying_minus)
         feiying_layout.addWidget(feiying_plus)
 
-        self.reset_button = QPushButton()
-        self.reset_button.setFixedHeight(24)
-        self.reset_button.clicked.connect(lambda: self.state.reset())
-
         row = QHBoxLayout()
         row.addWidget(self.stage_box)
         row.addWidget(self.bond_box)
         row.addWidget(self.feiying_box)
-        row.addStretch(1)
-        row.addWidget(self.reset_button)
         return row
 
     def _build_panel_button_row(self) -> QHBoxLayout:
