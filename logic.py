@@ -3,12 +3,23 @@
 from dataclasses import dataclass
 from typing import Callable, Final, Literal
 
+# --- Suggestions -------------------------------------------------------------
+
+# Shown in the 建议 panel on the left side of the window.
+SUGGESTIONS: Final[tuple[str, ...]] = (
+    "羁绊 9 人时单次通关 60 愿力，是 7~8 人的 3 倍，尽量早升。",
+    "完美通关收益是通关的两倍；绯英加成是固定值，不随之翻倍。",
+    "剩余关卡不多时，看「最低需 Lv.x」决定是否升绯英。",
+    "手动改愿力不写入历史，「上一关」仍按最后一条记录扣分。",
+    "「最迟 X 满羁绊」= 从 X 关起须已满 9 人，再晚补不回 900。",
+)
+
 # --- Goals -------------------------------------------------------------------
 
 TARGET_WISH: Final[int] = 900
 
 # Sub-goals of the wish target.
-SMALL_GOALS: Final[tuple[int, ...]] = (18, 36, 80)
+SMALL_GOALS: Final[tuple[int, ...]] = (18, 36, 80, 120, 160, 210, 270, 420, 660, 900)
 
 # --- Stages ------------------------------------------------------------------
 

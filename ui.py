@@ -11,13 +11,14 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QMainWindow,
     QPushButton,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
 import logic
 
-HISTORY_PANEL_WIDTH = 240
+PANEL_WIDTH = 240
 
 
 class MainWindow(QMainWindow):
@@ -25,7 +26,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.state = state
         self._syncing = False
-        self._width_before_history = 0
+        self._base_width = 0
 
         self.setWindowTitle("Counter")
         self.resize(620, 300)
@@ -39,7 +40,7 @@ class MainWindow(QMainWindow):
         root.addSpacing(22)
         root.addLayout(self._build_button_row())
         root.addSpacing(4)
-        root.addLayout(self._build_history_button_row())
+        root.addLayout(self._build_panel_button_row())
         root.addSpacing(6)
         root.addWidget(self.hope_label, alignment=Qt.AlignmentFlag.AlignHCenter)
         root.addSpacing(2)
@@ -49,10 +50,15 @@ class MainWindow(QMainWindow):
         root.addSpacing(8)
         root.addStretch(1)
 
+        self.suggestion_panel = self._build_suggestion_panel()
         self.history_panel = self._build_history_panel()
-        self.history_panel.hide()
+        for panel in (self.suggestion_panel, self.history_panel):
+            panel.setFixedWidth(0)
+            panel.hide()
 
         outer = QHBoxLayout()
+        outer.setSpacing(0)
+        outer.addWidget(self.suggestion_panel)
         outer.addLayout(root, 1)
         outer.addWidget(self.history_panel)
 
@@ -147,26 +153,60 @@ class MainWindow(QMainWindow):
         row.addWidget(feiying_box)
         return row
 
-    def _build_history_button_row(self) -> QHBoxLayout:
+    def _build_panel_button_row(self) -> QHBoxLayout:
+        self.suggestion_button = QPushButton("建议")
+        self.suggestion_button.setFixedHeight(22)
+        self.suggestion_button.clicked.connect(
+            lambda: self._set_panel_visible(self.suggestion_panel, not self.suggestion_panel.isVisible())
+        )
+
         self.history_button = QPushButton("历史记录")
         self.history_button.setFixedHeight(22)
-        self.history_button.clicked.connect(self._toggle_history)
+        self.history_button.clicked.connect(
+            lambda: self._set_panel_visible(self.history_panel, not self.history_panel.isVisible())
+        )
 
         row = QHBoxLayout()
+        row.addWidget(self.suggestion_button)
         row.addStretch(1)
         row.addWidget(self.history_button)
         return row
 
+    def _build_suggestion_panel(self) -> QFrame:
+        panel = QFrame()
+        panel.setFrameShape(QFrame.Shape.StyledPanel)
+
+        title = QLabel("建议")
+        title.setFont(self._scaled_font(2))
+        close_button = QPushButton("×")
+        close_button.setFixedSize(22, 22)
+        close_button.clicked.connect(lambda: self._set_panel_visible(panel, False))
+
+        header = QHBoxLayout()
+        header.addWidget(title)
+        header.addStretch(1)
+        header.addWidget(close_button)
+
+        self.suggestion_view = QTextBrowser()
+        self.suggestion_view.setFrameShape(QFrame.Shape.NoFrame)
+        self.suggestion_view.setOpenLinks(False)
+        self.suggestion_view.document().setDocumentMargin(5)
+        self.suggestion_view.setPlainText("\n\n".join(f"· {tip}" for tip in logic.SUGGESTIONS))
+
+        layout = QVBoxLayout(panel)
+        layout.addLayout(header)
+        layout.addWidget(self.suggestion_view)
+        return panel
+
     def _build_history_panel(self) -> QFrame:
         panel = QFrame()
         panel.setFrameShape(QFrame.Shape.StyledPanel)
-        panel.setFixedWidth(HISTORY_PANEL_WIDTH)
 
         title = QLabel("历史记录")
         title.setFont(self._scaled_font(2))
         close_button = QPushButton("×")
         close_button.setFixedSize(22, 22)
-        close_button.clicked.connect(self._hide_history)
+        close_button.clicked.connect(lambda: self._set_panel_visible(panel, False))
 
         header = QHBoxLayout()
         header.addWidget(title)
@@ -192,29 +232,25 @@ class MainWindow(QMainWindow):
         self.feiying_info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.feiying_info_label.setStyleSheet("color: #555555;")
 
-    # -- history panel --------------------------------------------------------
+    # -- side panels ----------------------------------------------------------
 
-    def _toggle_history(self) -> None:
-        self._set_history_visible(not self.history_panel.isVisible())
+    def _panels_open(self) -> int:
+        return sum(panel.isVisible() for panel in (self.suggestion_panel, self.history_panel))
 
-    def _hide_history(self) -> None:
-        self._set_history_visible(False)
-
-    def _set_history_visible(self, visible: bool) -> None:
-        if visible == self.history_panel.isVisible():
+    def _set_panel_visible(self, panel: QWidget, visible: bool) -> None:
+        if panel.isVisible() == visible:
             return
-        if visible:
-            self._width_before_history = self.width()
-            self.history_panel.setFixedWidth(HISTORY_PANEL_WIDTH)
-            self.history_panel.setVisible(True)
-            self.resize(self._width_before_history + HISTORY_PANEL_WIDTH, self.height())
-        else:
-            self.history_panel.setVisible(False)
-            self.history_panel.setFixedWidth(0)
+        if self._panels_open() == 0:
+            self._base_width = self.width()
+        panel.setFixedWidth(PANEL_WIDTH if visible else 0)
+        panel.setVisible(visible)
+
+        target = self._base_width + PANEL_WIDTH * self._panels_open()
+        if target < self.width():
             # The layout's minimum width is stale right after hiding; clear it
             # so the window can actually shrink back.
             self.setMinimumSize(QSize(0, 0))
-            self.resize(self._width_before_history, self.height())
+        self.resize(target, self.height())
 
     # -- syncing --------------------------------------------------------------
 

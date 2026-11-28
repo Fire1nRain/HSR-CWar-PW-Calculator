@@ -104,7 +104,9 @@ class SmallGoalTest(unittest.TestCase):
         self.assertEqual(GameState(wish=17).next_small_goal, 18)
         self.assertEqual(GameState(wish=18).next_small_goal, 36)
         self.assertEqual(GameState(wish=60).next_small_goal, 80)
-        self.assertIsNone(GameState(wish=80).next_small_goal)
+        self.assertEqual(GameState(wish=80).next_small_goal, 120)
+        self.assertEqual(GameState(wish=899).next_small_goal, 900)
+        self.assertIsNone(GameState(wish=900).next_small_goal)
 
 
 class FeasibilityTest(unittest.TestCase):
