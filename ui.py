@@ -1,5 +1,6 @@
 """PyQt6 widgets. All Qt imports live in this module."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -25,11 +26,15 @@ import logic
 PANEL_WIDTH = 240
 
 SETTINGS_FILE = "settings.ini"
+SETTINGS_ENV = "HSRCW_SETTINGS"
 LANGUAGE_KEY = "language"
 
 
 def _settings_path() -> Path:
     """Keep settings next to the app: the exe's folder, or the project root."""
+    override = os.environ.get(SETTINGS_ENV)
+    if override:
+        return Path(override)
     base = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
     return base / SETTINGS_FILE
 
@@ -246,8 +251,8 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         row.addWidget(self.suggestion_button)
         row.addStretch(1)
-        row.addWidget(self.history_button)
         row.addWidget(self.pin_button)
+        row.addWidget(self.history_button)
         return row
 
     def _build_suggestion_panel(self) -> QFrame:
