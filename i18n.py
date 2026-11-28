@@ -30,6 +30,7 @@ _STRINGS: Final[dict[str, tuple[str, str]]] = {
     "btn_perfect": ("完美通关", "Perfect"),
     "btn_suggestions": ("建议", "Tips"),
     "btn_history": ("历史记录", "History"),
+    "btn_reset": ("重置", "Reset"),
     # verdicts
     "hope": ("有希望", "On track"),
     "doomed": ("没戏了", "No chance"),

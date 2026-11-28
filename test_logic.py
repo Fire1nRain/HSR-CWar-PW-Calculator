@@ -70,6 +70,17 @@ class ClearTest(unittest.TestCase):
         self.assertEqual(state.wish, 0)
         self.assertEqual(state.history, ())
 
+    def test_reset_restores_initial_state(self):
+        state = GameState(bond_count=9, feiying_level=4)
+        state.advance_stage(perfect=True)
+        state.advance_stage()
+        state.reset()
+        self.assertEqual(state.wish, 0)
+        self.assertEqual(state.stage, "1-1")
+        self.assertEqual(state.bond_count, 1)
+        self.assertEqual(state.feiying_level, 0)
+        self.assertEqual(state.history, ())
+
     def test_undo_never_drops_below_zero(self):
         state = GameState(bond_count=9, feiying_level=4)
         state.advance_stage()

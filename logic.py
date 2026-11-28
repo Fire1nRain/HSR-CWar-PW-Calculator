@@ -256,3 +256,12 @@ class GameState:
             return
         self._feiying_level = value
         self._notify()
+
+    def reset(self) -> None:
+        """Back to a fresh run: no wish, first stage, no history."""
+        self._wish = 0
+        self._stage_index = 0
+        self._bond_count = MIN_BOND_COUNT
+        self._feiying_level = MIN_FEIYING_LEVEL
+        self._history.clear()
+        self._notify()

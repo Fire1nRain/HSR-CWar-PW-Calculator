@@ -157,10 +157,16 @@ class MainWindow(QMainWindow):
         feiying_layout.addWidget(feiying_minus)
         feiying_layout.addWidget(feiying_plus)
 
+        self.reset_button = QPushButton()
+        self.reset_button.setFixedHeight(24)
+        self.reset_button.clicked.connect(lambda: self.state.reset())
+
         row = QHBoxLayout()
         row.addWidget(self.stage_box)
         row.addWidget(self.bond_box)
         row.addWidget(self.feiying_box)
+        row.addStretch(1)
+        row.addWidget(self.reset_button)
         return row
 
     def _build_panel_button_row(self) -> QHBoxLayout:
@@ -273,6 +279,7 @@ class MainWindow(QMainWindow):
         self.perfect_button.setText(i18n.tr("btn_perfect"))
         self.suggestion_button.setText(i18n.tr("btn_suggestions"))
         self.history_button.setText(i18n.tr("btn_history"))
+        self.reset_button.setText(i18n.tr("btn_reset"))
 
         self.suggestion_title.setText(i18n.tr("panel_suggestions"))
         self.history_title.setText(i18n.tr("panel_history"))
