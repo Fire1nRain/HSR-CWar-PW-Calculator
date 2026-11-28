@@ -91,6 +91,10 @@ class MainWindow(QMainWindow):
                 padding-top: 3px;
                 padding-left: 9px;
             }
+            QPushButton:checked {
+                background-color: #cfe3f5;
+                border-color: #3c7fb1;
+            }
             QPushButton:disabled {
                 color: #9a9a9a;
                 border-color: #c8c8c8;
@@ -127,6 +131,12 @@ class MainWindow(QMainWindow):
             row.addWidget(label)
             row.addStretch(1)
 
+        self.pin_button = QPushButton()
+        self.pin_button.setFixedHeight(22)
+        self.pin_button.setMinimumWidth(56)
+        self.pin_button.setCheckable(True)
+        self.pin_button.toggled.connect(self._toggle_pin)
+
         self.reset_button = QPushButton()
         self.reset_button.setFixedHeight(22)
         self.reset_button.setMinimumWidth(56)
@@ -136,6 +146,7 @@ class MainWindow(QMainWindow):
         self.language_button.setFixedSize(34, 22)
         self.language_button.clicked.connect(self._toggle_language)
 
+        row.addWidget(self.pin_button)
         row.addWidget(self.reset_button)
         row.addWidget(self.language_button)
         return row
@@ -303,6 +314,10 @@ class MainWindow(QMainWindow):
 
     # -- language -------------------------------------------------------------
 
+    def _toggle_pin(self, pinned: bool) -> None:
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, pinned)
+        self.show()
+
     def _restore_language(self) -> None:
         saved = str(self._settings.value(LANGUAGE_KEY, i18n.get_language()))
         i18n.set_language(saved if saved in i18n.LANGUAGES else "zh")
@@ -327,6 +342,8 @@ class MainWindow(QMainWindow):
         self.suggestion_button.setText(i18n.tr("btn_suggestions"))
         self.history_button.setText(i18n.tr("btn_history"))
         self.reset_button.setText(i18n.tr("btn_reset"))
+        self.pin_button.setText(i18n.tr("btn_pin"))
+        self.pin_button.setToolTip(i18n.tr("pin_tooltip"))
 
         self.suggestion_title.setText(i18n.tr("panel_suggestions"))
         self.history_title.setText(i18n.tr("panel_history"))
