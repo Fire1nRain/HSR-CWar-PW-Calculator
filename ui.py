@@ -27,7 +27,6 @@ class MainWindow(QMainWindow):
         self.state = state
         self._syncing = False
         self._base_width = 0
-        self._suggestion_shift = 0
 
         self.setWindowTitle("Counter")
         self.resize(620, 300)
@@ -53,13 +52,11 @@ class MainWindow(QMainWindow):
 
         self.suggestion_panel = self._build_suggestion_panel()
         self.history_panel = self._build_history_panel()
-        for panel in (self.suggestion_panel, self.history_panel):
-            panel.setFixedWidth(0)
-            panel.hide()
+        self.history_panel.setFixedWidth(0)
+        self.history_panel.hide()
 
         outer = QHBoxLayout()
         outer.setSpacing(0)
-        outer.addWidget(self.suggestion_panel)
         outer.addLayout(root, 1)
         outer.addWidget(self.history_panel)
 
@@ -157,9 +154,7 @@ class MainWindow(QMainWindow):
     def _build_panel_button_row(self) -> QHBoxLayout:
         self.suggestion_button = QPushButton("建议")
         self.suggestion_button.setFixedHeight(22)
-        self.suggestion_button.clicked.connect(
-            lambda: self._set_panel_visible(self.suggestion_panel, not self.suggestion_panel.isVisible())
-        )
+        self.suggestion_button.clicked.connect(self._toggle_suggestions)
 
         self.history_button = QPushButton("历史记录")
         self.history_button.setFixedHeight(22)
@@ -174,8 +169,12 @@ class MainWindow(QMainWindow):
         return row
 
     def _build_suggestion_panel(self) -> QFrame:
-        panel = QFrame()
+        # A frameless tool window: it pops up next to the main window instead of
+        # resizing it, so the main UI never repaints or shifts when it toggles.
+        panel = QFrame(self, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        panel.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         panel.setFrameShape(QFrame.Shape.StyledPanel)
+        panel.setFixedWidth(PANEL_WIDTH)
 
         title = QLabel("建议")
         title.setFont(self._scaled_font(2))
@@ -235,35 +234,63 @@ class MainWindow(QMainWindow):
 
     # -- side panels ----------------------------------------------------------
 
-    def _panels_open(self) -> int:
-        return sum(panel.isVisible() for panel in (self.suggestion_panel, self.history_panel))
+    def _toggle_suggestions(self) -> None:
+        self._set_suggestion_visible(not self.suggestion_panel.isVisible())
+
+    def _set_suggestion_visible(self, visible: bool) -> None:
+        if self.suggestion_panel.isVisible() == visible:
+            return
+        if visible:
+            self._place_suggestion_panel()
+            self.suggestion_panel.show()
+        else:
+            self.suggestion_panel.hide()
+
+    def _place_suggestion_panel(self) -> None:
+        frame = self.frameGeometry()
+        client = self.geometry()
+        screen = self.screen().availableGeometry()
+        x = frame.left() - PANEL_WIDTH + 1
+        if x < screen.left():
+            # No room on the left (window near the screen edge): use the right.
+            x = min(frame.right() + 1, screen.right() - PANEL_WIDTH)
+        self.suggestion_panel.setGeometry(x, client.y(), PANEL_WIDTH, client.height())
 
     def _set_panel_visible(self, panel: QWidget, visible: bool) -> None:
+        if panel is self.suggestion_panel:
+            self._set_suggestion_visible(visible)
+            return
         if panel.isVisible() == visible:
             return
-        if self._panels_open() == 0:
+        if visible:
             self._base_width = self.width()
-        panel.setFixedWidth(PANEL_WIDTH if visible else 0)
-        panel.setVisible(visible)
-
-        target = self._base_width + PANEL_WIDTH * self._panels_open()
-        if target < self.width():
+            panel.setFixedWidth(PANEL_WIDTH)
+            panel.setVisible(True)
+            self.resize(max(self._base_width + PANEL_WIDTH, self.minimumSizeHint().width()), self.height())
+        else:
+            panel.setVisible(False)
+            panel.setFixedWidth(0)
             # The layout's minimum width is stale right after hiding; clear it
             # so the window can actually shrink back.
             self.setMinimumSize(QSize(0, 0))
+            self.resize(self._base_width or self.minimumSizeHint().width(), self.height())
 
-        # The left panel grows leftwards so the main column stays put.
-        # geometry() is the client rect; x()/y() include the window frame.
-        geometry = self.geometry()
-        x = geometry.x()
-        if panel is self.suggestion_panel:
-            if visible:
-                x = max(self.screen().availableGeometry().left(), x - PANEL_WIDTH)
-                self._suggestion_shift = geometry.x() - x
-            else:
-                x += self._suggestion_shift
-                self._suggestion_shift = 0
-        self.setGeometry(x, geometry.y(), target, geometry.height())
+    # -- window tracking ------------------------------------------------------
+
+    def moveEvent(self, event) -> None:
+        super().moveEvent(event)
+        if getattr(self, "suggestion_panel", None) is not None and self.suggestion_panel.isVisible():
+            self._place_suggestion_panel()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if getattr(self, "suggestion_panel", None) is not None and self.suggestion_panel.isVisible():
+            self._place_suggestion_panel()
+
+    def closeEvent(self, event) -> None:
+        # The panel is a separate window and would otherwise outlive its parent.
+        self.suggestion_panel.hide()
+        super().closeEvent(event)
 
     # -- syncing --------------------------------------------------------------
 
