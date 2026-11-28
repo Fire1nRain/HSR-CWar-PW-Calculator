@@ -47,13 +47,25 @@ python main.py
 python -m unittest
 ```
 
+## 打包成 exe
+
+用 PyInstaller（`pip install pyinstaller`）：
+
+```bash
+python -m PyInstaller --noconfirm --clean Counter.spec
+```
+
+产物为 `dist/Counter.exe`：单文件、不带控制台窗口。exe 的图标取自 `Icon.ico`，运行时的窗口图标取自打包进包内的 `Icon.png`（`main.py` 通过 `sys._MEIPASS` 定位）。`build/` 和 `dist/` 已在 `.gitignore` 中忽略。
+
 ## 项目结构
 
 ```
-main.py    入口：创建 QApplication 与主窗口，加载应用图标
-ui.py      PyQt6 界面，全部 Qt 依赖都在这里
-logic.py   纯逻辑与数据（规则常量、GameState、判定计算），不依赖 Qt，可单独测试
-Icon.png   应用图标
+main.py        入口：创建 QApplication 与主窗口，加载应用图标
+ui.py          PyQt6 界面，全部 Qt 依赖都在这里
+logic.py       纯逻辑与数据（规则常量、GameState、判定计算），不依赖 Qt，可单独测试
+Icon.png       应用图标（运行时）
+Icon.ico       应用图标（exe 用，由 PNG 生成）
+Counter.spec   PyInstaller 打包配置
 ```
 
 `logic.GameState` 采用订阅通知：任何一次按键或输入修改状态后，会回调 `subscribe()` 注册的函数，界面据此重绘，保证所有显示内容同步更新。
