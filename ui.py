@@ -44,18 +44,19 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle(i18n.tr("window_title"))
         self.resize(620, 320)
+        self._apply_button_style()
 
         self._build_verdict_labels()
 
         root = QVBoxLayout()
         root.addWidget(self._build_status_bar())
-        root.addSpacing(8)
+        root.addSpacing(20)
+        root.addLayout(self._build_wish_row())
+        root.addSpacing(12)
         root.addLayout(self._build_button_row())
         root.addSpacing(10)
-        root.addLayout(self._build_wish_row())
-        root.addSpacing(10)
         root.addWidget(self.verdict_bar)
-        root.addSpacing(6)
+        root.addSpacing(4)
         root.addLayout(self._build_panel_button_row())
         root.addStretch(1)
 
@@ -70,6 +71,33 @@ class MainWindow(QMainWindow):
         self.state.subscribe(self.refresh)
 
     # -- construction ---------------------------------------------------------
+
+    def _apply_button_style(self) -> None:
+        """Give every button a visible border and an unmistakable pressed state."""
+        self.setStyleSheet(
+            """
+            QPushButton {
+                border: 1px solid #7f7f7f;
+                border-radius: 4px;
+                padding: 2px 8px;
+                background-color: #fbfbfb;
+            }
+            QPushButton:hover {
+                background-color: #eaeaea;
+            }
+            QPushButton:pressed {
+                background-color: #b9b9b9;
+                border-color: #4d4d4d;
+                padding-top: 3px;
+                padding-left: 9px;
+            }
+            QPushButton:disabled {
+                color: #9a9a9a;
+                border-color: #c8c8c8;
+                background-color: #f2f2f2;
+            }
+            """
+        )
 
     def _scaled_font(self, extra_points: int) -> QFont:
         font = QFont(self.font())
@@ -259,7 +287,7 @@ class MainWindow(QMainWindow):
 
         inner = QVBoxLayout()
         inner.setSpacing(2)
-        inner.setContentsMargins(8, 5, 8, 5)
+        inner.setContentsMargins(8, 3, 8, 3)
         inner.addWidget(self.hope_label, alignment=Qt.AlignmentFlag.AlignHCenter)
         inner.addWidget(self.deadline_label, alignment=Qt.AlignmentFlag.AlignHCenter)
         inner.addWidget(self.feiying_info_label, alignment=Qt.AlignmentFlag.AlignHCenter)
@@ -372,11 +400,20 @@ class MainWindow(QMainWindow):
 
     def _style_reset_button(self, hopeful: bool) -> None:
         """Dark red normally; bright red once the target is out of reach."""
-        colour = "#a03030" if hopeful else "#e53935"
+        if hopeful:
+            colour, border, pressed = "#a03030", "#6d1f1f", "#7d2626"
+        else:
+            colour, border, pressed = "#e53935", "#9d1f1c", "#b52b28"
         self.reset_button.setStyleSheet(
             "QPushButton {"
             f" background-color: {colour}; color: white;"
-            " border: none; border-radius: 4px; padding: 1px 6px;"
+            f" border: 1px solid {border}; border-radius: 4px; padding: 1px 6px;"
+            "}"
+            "QPushButton:hover {"
+            f" background-color: {pressed};"
+            "}"
+            "QPushButton:pressed {"
+            f" background-color: {pressed}; border-color: #3d1010;"
             "}"
         )
 
