@@ -1,6 +1,6 @@
 """PyQt6 widgets. All Qt imports live in this module."""
 
-from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QIntValidator
 from PyQt6.QtWidgets import (
     QFrame,
@@ -26,7 +26,6 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.state = state
         self._syncing = False
-        self._base_width = 0
 
         self.setWindowTitle("Counter")
         self.resize(620, 300)
@@ -52,16 +51,9 @@ class MainWindow(QMainWindow):
 
         self.suggestion_panel = self._build_suggestion_panel()
         self.history_panel = self._build_history_panel()
-        self.history_panel.setFixedWidth(0)
-        self.history_panel.hide()
-
-        outer = QHBoxLayout()
-        outer.setSpacing(0)
-        outer.addLayout(root, 1)
-        outer.addWidget(self.history_panel)
 
         container = QWidget(self)
-        container.setLayout(outer)
+        container.setLayout(root)
         self.setCentralWidget(container)
 
         self.state.subscribe(self.refresh)
@@ -154,7 +146,9 @@ class MainWindow(QMainWindow):
     def _build_panel_button_row(self) -> QHBoxLayout:
         self.suggestion_button = QPushButton("建议")
         self.suggestion_button.setFixedHeight(22)
-        self.suggestion_button.clicked.connect(self._toggle_suggestions)
+        self.suggestion_button.clicked.connect(
+            lambda: self._set_panel_visible(self.suggestion_panel, not self.suggestion_panel.isVisible())
+        )
 
         self.history_button = QPushButton("历史记录")
         self.history_button.setFixedHeight(22)
@@ -199,8 +193,11 @@ class MainWindow(QMainWindow):
         return panel
 
     def _build_history_panel(self) -> QFrame:
-        panel = QFrame()
+        # Same floating tool-window treatment as the suggestions panel.
+        panel = QFrame(self, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        panel.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         panel.setFrameShape(QFrame.Shape.StyledPanel)
+        panel.setFixedWidth(PANEL_WIDTH)
 
         title = QLabel("历史记录")
         title.setFont(self._scaled_font(2))
@@ -234,62 +231,54 @@ class MainWindow(QMainWindow):
 
     # -- side panels ----------------------------------------------------------
 
-    def _toggle_suggestions(self) -> None:
-        self._set_suggestion_visible(not self.suggestion_panel.isVisible())
-
-    def _set_suggestion_visible(self, visible: bool) -> None:
-        if self.suggestion_panel.isVisible() == visible:
-            return
-        if visible:
-            self._place_suggestion_panel()
-            self.suggestion_panel.show()
-        else:
-            self.suggestion_panel.hide()
-
-    def _place_suggestion_panel(self) -> None:
-        frame = self.frameGeometry()
-        client = self.geometry()
-        screen = self.screen().availableGeometry()
-        x = frame.left() - PANEL_WIDTH + 1
-        if x < screen.left():
-            # No room on the left (window near the screen edge): use the right.
-            x = min(frame.right() + 1, screen.right() - PANEL_WIDTH)
-        self.suggestion_panel.setGeometry(x, client.y(), PANEL_WIDTH, client.height())
-
     def _set_panel_visible(self, panel: QWidget, visible: bool) -> None:
-        if panel is self.suggestion_panel:
-            self._set_suggestion_visible(visible)
-            return
         if panel.isVisible() == visible:
             return
         if visible:
-            self._base_width = self.width()
-            panel.setFixedWidth(PANEL_WIDTH)
-            panel.setVisible(True)
-            self.resize(max(self._base_width + PANEL_WIDTH, self.minimumSizeHint().width()), self.height())
+            self._place_panel(panel)
+            panel.show()
         else:
-            panel.setVisible(False)
-            panel.setFixedWidth(0)
-            # The layout's minimum width is stale right after hiding; clear it
-            # so the window can actually shrink back.
-            self.setMinimumSize(QSize(0, 0))
-            self.resize(self._base_width or self.minimumSizeHint().width(), self.height())
+            panel.hide()
+
+    def _place_panel(self, panel: QWidget) -> None:
+        frame = self.frameGeometry()
+        client = self.geometry()
+        screen = self.screen().availableGeometry()
+        on_left = panel is self.suggestion_panel
+
+        x = frame.left() - PANEL_WIDTH + 1 if on_left else frame.right() + 1
+        if not (screen.left() <= x and x + PANEL_WIDTH - 1 <= screen.right()):
+            # No room on the preferred side: flip to the other one.
+            x = frame.right() + 1 if on_left else frame.left() - PANEL_WIDTH + 1
+        x = max(screen.left(), min(x, screen.right() - PANEL_WIDTH + 1))
+
+        # Stack instead of overlapping when the other panel took the same slot.
+        other = self.history_panel if on_left else self.suggestion_panel
+        if other is not None and other.isVisible() and abs(other.x() - x) < PANEL_WIDTH:
+            x += -PANEL_WIDTH if x <= frame.left() else PANEL_WIDTH
+            x = max(screen.left(), min(x, screen.right() - PANEL_WIDTH + 1))
+
+        panel.setGeometry(x, client.y(), PANEL_WIDTH, client.height())
 
     # -- window tracking ------------------------------------------------------
 
+    def _relocate_panels(self) -> None:
+        for panel in (getattr(self, "suggestion_panel", None), getattr(self, "history_panel", None)):
+            if panel is not None and panel.isVisible():
+                self._place_panel(panel)
+
     def moveEvent(self, event) -> None:
         super().moveEvent(event)
-        if getattr(self, "suggestion_panel", None) is not None and self.suggestion_panel.isVisible():
-            self._place_suggestion_panel()
+        self._relocate_panels()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        if getattr(self, "suggestion_panel", None) is not None and self.suggestion_panel.isVisible():
-            self._place_suggestion_panel()
+        self._relocate_panels()
 
     def closeEvent(self, event) -> None:
-        # The panel is a separate window and would otherwise outlive its parent.
+        # The panels are separate windows and would otherwise outlive this one.
         self.suggestion_panel.hide()
+        self.history_panel.hide()
         super().closeEvent(event)
 
     # -- syncing --------------------------------------------------------------
