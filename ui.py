@@ -27,6 +27,7 @@ class MainWindow(QMainWindow):
         self.state = state
         self._syncing = False
         self._base_width = 0
+        self._suggestion_shift = 0
 
         self.setWindowTitle("Counter")
         self.resize(620, 300)
@@ -250,7 +251,19 @@ class MainWindow(QMainWindow):
             # The layout's minimum width is stale right after hiding; clear it
             # so the window can actually shrink back.
             self.setMinimumSize(QSize(0, 0))
-        self.resize(target, self.height())
+
+        # The left panel grows leftwards so the main column stays put.
+        # geometry() is the client rect; x()/y() include the window frame.
+        geometry = self.geometry()
+        x = geometry.x()
+        if panel is self.suggestion_panel:
+            if visible:
+                x = max(self.screen().availableGeometry().left(), x - PANEL_WIDTH)
+                self._suggestion_shift = geometry.x() - x
+            else:
+                x += self._suggestion_shift
+                self._suggestion_shift = 0
+        self.setGeometry(x, geometry.y(), target, geometry.height())
 
     # -- syncing --------------------------------------------------------------
 
