@@ -1,5 +1,8 @@
 """PyQt6 widgets. All Qt imports live in this module."""
 
+import sys
+from pathlib import Path
+
 from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QFont, QIntValidator
 from PyQt6.QtWidgets import (
@@ -21,9 +24,14 @@ import logic
 
 PANEL_WIDTH = 240
 
-SETTINGS_ORG = "HsrCwPwCalculator"
-SETTINGS_APP = "HsrCwPwCalculator"
+SETTINGS_FILE = "settings.ini"
 LANGUAGE_KEY = "language"
+
+
+def _settings_path() -> Path:
+    """Keep settings next to the app: the exe's folder, or the project root."""
+    base = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+    return base / SETTINGS_FILE
 
 
 class MainWindow(QMainWindow):
@@ -31,7 +39,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.state = state
         self._syncing = False
-        self._settings = QSettings(SETTINGS_ORG, SETTINGS_APP)
+        self._settings = QSettings(str(_settings_path()), QSettings.Format.IniFormat)
         self._restore_language()
 
         self.setWindowTitle(i18n.tr("window_title"))
