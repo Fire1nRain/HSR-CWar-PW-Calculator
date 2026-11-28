@@ -43,12 +43,12 @@ class MainWindow(QMainWindow):
         self._restore_language()
 
         self.setWindowTitle(i18n.tr("window_title"))
-        self.resize(620, 300)
+        self.resize(620, 320)
 
         self._build_verdict_labels()
 
         root = QVBoxLayout()
-        root.addLayout(self._build_status_row())
+        root.addWidget(self._build_status_bar())
         root.addStretch(14)
         root.addLayout(self._build_wish_row())
         root.addSpacing(18)
@@ -84,6 +84,14 @@ class MainWindow(QMainWindow):
             font.setPixelSize(font.pixelSize() + extra_points)
         font.setBold(True)
         return font
+
+    def _build_status_bar(self) -> QFrame:
+        bar = QFrame()
+        bar.setObjectName("statusBar")
+        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        bar.setStyleSheet("#statusBar { background-color: #d0d0d0; border-radius: 4px; }")
+        bar.setLayout(self._build_status_row())
+        return bar
 
     def _build_status_row(self) -> QHBoxLayout:
         row = QHBoxLayout()
