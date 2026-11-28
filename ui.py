@@ -27,7 +27,7 @@ class MainWindow(QMainWindow):
         self.state = state
         self._syncing = False
 
-        self.setWindowTitle("Counter")
+        self.setWindowTitle("HsrCwPwCalculator")
         self.resize(620, 300)
 
         self._build_verdict_labels()
